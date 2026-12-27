@@ -1,0 +1,89 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReelFlow AI | Discover Trends</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2><span>ReelFlow</span> AI</h2>
+        <ul>
+            <li data-page="home" aria-selected="false"><a href="/index.html">Home</a></li>
+            <li data-page="feed" aria-selected="false"><a href="/pages/feed.html">Feed</a></li>
+            <li class="active" aria-selected="true">Discover Trends</li>
+            <li data-page="generator" aria-selected="false"><a href="/pages/generator.html">Generator</a></li>
+            <li data-page="my-reels" aria-selected="false"><a href="/pages/my-reels.html">My Reels</a></li>
+            <li data-page="approval" aria-selected="false"><a href="/pages/approval.html">Approval Center</a></li>
+            <li data-page="settings" aria-selected="false"><a href="/pages/settings.html">Settings</a></li>
+        </ul>
+    </div>
+    <main class="content">
+        <section class="section-header">
+            <h1>Discover Trends</h1>
+            <p>Real-time trending topics optimized for Reels algorithm engagement</p>
+        </section>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle);">
+                <h2>Trending Hashtags</h2>
+                <span class="stat">12+ trending</span>
+            </div>
+            <div id="trends-container" class="grid">
+                <div class="loading">Analyzing Instagram algorithm patterns...</div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <h3 style="font-size: 1rem; font-weight: 500; margin-bottom: 16px; color: var(--muted);">How to use trends</h3>
+            <ul style="padding-left: 20px; color: var(--text-light);">
+                <li>Pick a hashtag that matches your brand voice</li>
+                <li>Add your unique perspective or product showcase</li>
+                <li>Post within the first 2 hours of trending for max reach</li>
+                <li>Use the suggested audio for algorithm boost</li>
+            </ul>
+        </div>
+    </main>
+
+    <script src="../script.js"></script>
+    <script>
+        // Load trends on page load
+        fetch('http://localhost:3000/api/instagram/trends')
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('trends-container');
+                container.innerHTML = data.map(t => `
+                    <div class="card trend-card">
+                        <div class="trend-header">
+                            <span class="category-badge">${t.category}</span>
+                            <span class="growth positive">${t.growth}</span>
+                        </div>
+                        <h3>${t.hashtag}</h3>
+                        <p class="viral-hook">"${t.viralHook}"</p>
+                        <div class="trend-stats">
+                            <div class="stat"><strong>${t.avgViews}</strong> Avg Views</div>
+                            <div class="stat"><strong>${t.engagementRate}</strong> Engagement</div>
+                        </div>
+                        <div class="audio-suggestion">ðŸŽµ ${t.suggestedAudio}</div>
+                        <button class="btn-primary" onclick="generateFromTrend('${t.hashtag}', '${t.category}')">Generate Reel</button>
+                    </div>
+                `).join('');
+            })
+            .catch(err => {
+                console.error('Error loading trends:', err);
+                document.getElementById('trends-container').innerHTML = `
+                    <div class="card error-state" style="padding: 40px; text-align: center;">
+                        <h3>Failed to load trends</h3>
+                        <p>Could not connect to backend. Check your Instagram connection.</p>
+                    </div>
+                `;
+            });
+
+        function generateFromTrend(hashtag, category) {
+            localStorage.setItem('selectedTrend', JSON.stringify({ hashtag, category }));
+            window.location.href = 'generator.html';
+        }
+    </script>
+</body>
+</html>

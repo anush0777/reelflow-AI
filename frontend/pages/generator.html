@@ -1,0 +1,182 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReelFlow AI | AI Reel Generator</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2><span>ReelFlow</span> AI</h2>
+        <ul>
+            <li data-page="home" aria-selected="false"><a href="/index.html">Home</a></li>
+            <li data-page="feed" aria-selected="false"><a href="/pages/feed.html">Feed</a></li>
+            <li data-page="trends" aria-selected="false"><a href="/pages/trends.html">Discover Trends</a></li>
+            <li class="active" aria-selected="true">AI Reel Generator</li>
+            <li data-page="my-reels" aria-selected="false"><a href="/pages/my-reels.html">My Reels</a></li>
+            <li data-page="approval" aria-selected="false"><a href="/pages/approval.html">Approval Center</a></li>
+            <li data-page="settings" aria-selected="false"><a href="/pages/settings.html">Settings</a></li>
+        </ul>
+    </div>
+    <main class="content">
+        <section class="section-header">
+            <h1>AI Reel Generator</h1>
+            <p>Turn trending topics into viral Reel scripts in seconds</p>
+        </section>
+
+        <div class="card generator-layout">
+            <!-- Input Form -->
+            <div class="card generator-form">
+                <h2>Generate New Reel</h2>
+
+                <div id="trend-indicator" class="alert info" style="display: none;"></div>
+
+                <form id="generate-form">
+                    <div class="form-group">
+                        <label>Topic / Trend</label>
+                        <input type="text" id="topic" name="topic" placeholder="e.g., AI Productivity Tools 2026" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Niche</label>
+                        <select id="niche" name="niche">
+                            <option value="Technology">ðŸ'» Technology</option>
+                            <option value="Business">ðŸ'¼ Business</option>
+                            <option value="Lifestyle">âœ¨ Lifestyle</option>
+                            <option value="Education">ðŸ“š Education</option>
+                            <option value="Entertainment">ðŸŽ® Entertainment</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tone</label>
+                        <select id="tone" name="tone">
+                            <option value="Energetic">âš¡ Energetic</option>
+                            <option value="Educational">ðŸ§  Educational</option>
+                            <option value="Storytelling">ðŸ“– Storytelling</option>
+                            <option value="Controversial">ðŸ”¥ Controversial</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn-primary btn-full">Generate Reel</button>
+                </form>
+            </div>
+
+            <!-- Generated Output -->
+            <div class="card generator-output" id="output-section" style="display: none;">
+                <div class="output-header">
+                    <h2>Generated Reel</h2>
+                    <button class="btn-secondary" onclick="saveReel()">Save to My Reels</button>
+                </div>
+
+                <div class="output-field">
+                    <label>Title</label>
+                    <input type="text" id="out-title" readonly>
+                </div>
+
+                <div class="output-field">
+                    <label>Script - Hook (0-3s)</label>
+                    <textarea id="out-hook" rows="2" readonly></textarea>
+                </div>
+
+                <div class="output-field">
+                    <label>Script - Body (3-15s)</label>
+                    <textarea id="out-body" rows="4" readonly></textarea>
+                </div>
+
+                <div class="output-field">
+                    <label>Script - CTA (15-30s)</label>
+                    <textarea id="out-cta" rows="2" readonly></textarea>
+                </div>
+
+                <div class="output-field">
+                    <label>Caption &amp; Hashtags</label>
+                    <textarea id="out-caption" rows="3" readonly></textarea>
+                </div>
+
+                <div class="output-actions">
+                    <button class="btn-primary" onclick="sendToApproval()">Send to Approval Center</button>
+                    <button class="btn-secondary" onclick="regenerate()">Regenerate</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../script.js"></script>
+    <script>
+        // Check for pre-selected trend from trends page
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedTrend = localStorage.getItem('selectedTrend');
+            if (savedTrend) {
+                const { hashtag, category } = JSON.parse(savedTrend);
+                document.getElementById('topic').value = hashtag;
+                document.getElementById('niche').value = category;
+                document.getElementById('trend-indicator').style.display = 'block';
+                document.getElementById('trend-indicator').textContent = `Using trend: ${hashtag} (${category})`;
+                localStorage.removeItem('selectedTrend');
+            }
+
+            // Form submission
+            document.getElementById('generate-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const payload = {
+                    topic: document.getElementById('topic').value,
+                    niche: document.getElementById('niche').value,
+                    tone: document.getElementById('tone').value
+                };
+
+                try {
+                    const res = await fetch('http://localhost:3000/api/ai/generate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+
+                    if (data.success) {
+                        displayOutput(data.reel);
+                    }
+                } catch (err) {
+                    console.error('Generation failed:', err);
+                }
+            });
+        });
+
+        let currentReel = null;
+
+        function displayOutput(reel) {
+            currentReel = reel;
+            document.getElementById('output-section').style.display = 'block';
+            document.getElementById('out-title').value = reel.title;
+            document.getElementById('out-hook').value = reel.script.hook;
+            document.getElementById('out-body').value = reel.script.body;
+            document.getElementById('out-cta').value = reel.script.callToAction;
+            document.getElementById('out-caption').value = reel.caption;
+        }
+
+        function saveReel() {
+            if (!currentReel) return;
+            const reels = JSON.parse(localStorage.getItem('myReels') || '[]');
+            reels.unshift(currentReel);
+            localStorage.setItem('myReels', JSON.stringify(reels));
+            showNotification('Reel saved to My Reels!', 'success');
+        }
+
+        function sendToApproval() {
+            if (!currentReel) return;
+            const approvals = JSON.parse(localStorage.getItem('approvalQueue') || '[]');
+            currentReel.status = 'pending_approval';
+            approvals.unshift(currentReel);
+            localStorage.setItem('approvalQueue', JSON.stringify(approvals));
+            showNotification('Sent to Approval Center!', 'success');
+            document.getElementById('output-section').style.display = 'none';
+        }
+
+        function regenerate() {
+            document.getElementById('output-section').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

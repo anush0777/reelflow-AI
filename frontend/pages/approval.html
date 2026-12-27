@@ -1,0 +1,142 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReelFlow AI | Approval Center</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2><span>ReelFlow</span> AI</h2>
+        <ul>
+            <li data-page="home" aria-selected="false"><a href="/index.html">Home</a></li>
+            <li data-page="feed" aria-selected="false"><a href="/pages/feed.html">Feed</a></li>
+            <li data-page="trends" aria-selected="false"><a href="/pages/trends.html">Discover Trends</a></li>
+            <li data-page="generator" aria-selected="false"><a href="/pages/generator.html">Generator</a></li>
+            <li data-page="my-reels" aria-selected="false"><a href="/pages/my-reels.html">My Reels</a></li>
+            <li class="active" aria-selected="true">Approval Center</li>
+            <li data-page="settings" aria-selected="false"><a href="/pages/settings.html">Settings</a></li>
+        </ul>
+    </div>
+    <main class="content">
+        <section class="section-header">
+            <h1>Approval Center</h1>
+            <p>Review and approve Reels before publishing</p>
+        </section>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle);">
+                <div>
+                    <h2>Approval Queue</h2>
+                    <span class="stat" id="approval-count">0</span> pending
+                </div>
+            </div>
+            <div id="approval-container" class="grid">
+                <div class="loading">Loading approval queue...</div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadApprovals();
+        });
+
+        function loadApprovals() {
+            const approvals = JSON.parse(localStorage.getItem('approvalQueue') || '[]');
+            const container = document.getElementById('approval-container');
+
+            if (approvals.length === 0) {
+                container.innerHTML = `
+                    <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 80px 24px;">
+                        <div style="width: 80px; height: 80px; background: var(--primary-light); border-radius: var(--radius-lg); margin: 0 auto 24px; display: flex; align-items: center; justify-content: center; font-size: 2rem;">
+                                          ðŸ“·
+                        </div>
+                        <h2 style="margin-bottom: 12px;">Approval Queue Empty</h2>
+                        <p style="color: var(--text-muted); margin-bottom: 24px;">Reels sent for approval will appear here</p>
+                        <a href="/pages/my-reels.html" class="btn-primary">Go to My Reels</a>
+                    </div>
+                `;
+                document.getElementById('approval-count').textContent = '0';
+                return;
+            }
+
+            document.getElementById('approval-count').textContent = approvals.length;
+
+            container.innerHTML = approvals.map((reel, index) => `
+                <div class="card reel-card approval-card">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                        <span class="status-badge ${reel.status}">${reel.status}</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">${new Date(reel.createdAt || reel.created_at).toLocaleDateString()}</span>
+                    </div>
+                    <h3>${reel.title}</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 8px 0;">${reel.niche} • ${reel.tone}</p>
+
+                    <details style="margin: 16px 0;">
+                        <summary style="cursor: pointer; font-weight: 500; color: var(--primary);">View Full Script</summary>
+                        <div style="margin-top: 12px; padding: 16px; background: #fafafa; border-radius: 8px; font-size: 0.9rem;">
+                            <p><strong>Hook:</strong> ${reel.script.hook}</p>
+                            <p><strong>Body:</strong> ${reel.script.body}</p>
+                            <p><strong>CTA:</strong> ${reel.script.callToAction}</p>
+                        </div>
+                    </details>
+
+                    <details style="margin-bottom: 16px;">
+                        <summary style="cursor: pointer; font-weight: 500; color: var(--primary);">View Caption &amp; Hashtags</summary>
+                        <div style="margin-top: 12px; padding: 16px; background: #fafafa; border-radius: 8px; font-size: 0.9rem;">
+                            ${reel.caption || 'No caption'}
+                        </div>
+                    </details>
+
+                    <div style="display: flex; gap: 8px; margin-top: 12px;">
+                        ${reel.status === 'pending_approval' ?
+                            `
+                            <button class="btn-primary" onclick="approveReel(${index})">âœ… Approve &amp; Publish</button>
+                            <button class="btn-secondary" onclick="rejectReel(${index})">âŒ Reject</button>
+                            ` :
+                            `<span style="color: var(--muted); font-size: 0.8rem;;">${reel.status === 'published' ? 'Published' : 'Rejected'}</span>`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function approveReel(index) {
+            const approvals = JSON.parse(localStorage.getItem('approvalQueue') || '[]');
+            const reel = approvals[index];
+
+            if (!reel) return;
+
+            // Simulate Instagram API publish
+            reel.status = 'published';
+            reel.publishedAt = new Date().toISOString();
+
+            // Add to published reels
+            const published = JSON.parse(localStorage.getItem('publishedReels') || '[]');
+            published.unshift(reel);
+            localStorage.setItem('publishedReels', JSON.stringify(published));
+
+            // Remove from approval queue
+            approvals.splice(index, 1);
+            localStorage.setItem('approvalQueue', JSON.stringify(approvals));
+
+            showNotification('âœ… Reel approved and published to Instagram! (Simulated)', 'success');
+            loadApprovals();
+        }
+
+        function rejectReel(index) {
+            const approvals = JSON.parse(localStorage.getItem('approvalQueue') || '[]');
+            const reason = prompt('Reason for rejection:');
+            if (reason) {
+                approvals[index].status = 'rejected';
+                approvals[index].rejectionReason = reason;
+                localStorage.setItem('approvalQueue', JSON.stringify(approvals));
+                showNotification('Reel rejected and returned to creator', 'error');
+                loadApprovals();
+            }
+        }
+    </script>
+</body>
+</html>

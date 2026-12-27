@@ -1,0 +1,351 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReelFlow AI - Settings</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2><span>ReelFlow</span> AI</h2>
+        <ul>
+            <li class="active" data-page="home"><a href="/index.html">Home</a></li>
+            <li data-page="settings" aria-selected="true"><a href="/pages/settings.html">Settings</a></li>
+            <li data-page="feed" aria-selected="false"><a href="/pages/feed.html">Feed</a></li>
+            <li data-page="generator" aria-selected="false"><a href="/pages/generator.html">Generator</a></li>
+            <li data-page="ai" aria-selected="false"><a href="/pages/ai.html">AI Studio</a></li>
+            <li data-page="insights" aria-selected="false"><a href="/pages/insights.html">Insights</a></li>
+        </ul>
+    </div>
+    <main class="content">
+        <section class="section-header">
+            <h1>Settings</h1>
+            <p>Configure your Instagram connection and account preferences</p>
+        </section>
+
+        <!-- OAuth Callback Status -->
+        <div id="oauth-status" class="card card-gradient mb-4" style="display: none;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span class="status-dot connected" id="dot-status"></span>
+                <span id="user-info">Connected as <strong id="connected-user"></strong></span>
+            </div>
+        </div>
+
+        <!-- Error Alert -->
+        <div id="error-alert" class="alert alert-error mb-4" style="display: none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/path d="M15 9l-6 6l6 6"/></svg>
+            <span id="error-message">An error occurred</span>
+            <button class="btn btn-ghost btn-sm" onclick="hideError()">×</button>
+        </div>
+
+        <!-- Instagram Connection Section -->
+        <div class="card mb-4">
+            <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; color: var(--dark);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="2"/path d="M6 2l3 6 5-3 3 6V2z"/></svg>
+                Instagram Connection
+            </h3>
+            <p style="color: var(--muted); margin-bottom: 20px; font-size: 0.9rem;">
+                Connect your Instagram account to display your feed and reels in the dashboard
+            </p>
+
+            <div class="generator-steps" id="gen-steps">
+                <div class="generator-step active" id="step-1">Connect</div>
+                <div class="generator-step pending" id="step-2">Authorize</div>
+                <div class="generator-step pending" id="step-3">Complete</div>
+            </div>
+
+            <button class="btn btn-primary btn-full mb-3" id="connect-btn" onclick="handleConnect()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                Connect Instagram Account
+            </button>
+
+            <p style="color: var(--muted); font-size: 0.85rem; margin-top: 12px;">
+                Or continue with <span class="text-primary font-medium" onclick="window.open('/auth/instagram', '_blank')">Instagram</span>
+            </p>
+        </div>
+
+        <!-- Connected Account Details -->
+        <div id="connected-details" class="card card-primary mb-4" style="display: none;">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="ig-username" readonly value="" placeholder="Instagram username">
+            </div>
+            <div class="form-group">
+                <label>Followers</label>
+                <input type="number" id="ig-followers" readonly value="0" placeholder="Number of followers">
+            </div>
+            <div class="form-group">
+                <label>Media Count</label>
+                <input type="number" id="ig-media-count" readonly value="0" placeholder="Number of media posts">
+            </div>
+            <div class="form-group">
+                <label>Access Token</label>
+                <textarea id="ig-token" readonly rows="2" placeholder="Instagram access token"></textarea>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 12px;">
+                <button class="btn btn-secondary" onclick="disconnectInstagram()">Disconnect</button>
+                <button class="btn btn-accent" onclick="testInstagramFeed()">Test Feed</button>
+            </div>
+        </div>
+
+        <!-- Language & Display Settings -->
+        <div class="card mb-4">
+            <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; color: var(--dark);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13"/path d="M18 6L6 18M6 6l12 12"/></svg>
+                Language & Display
+            </h3>
+
+            <div class="form-group">
+                <label>Default Language</label>
+                <select id="language-select">
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="pt">Português</option>
+                    <option value="ar">العربية</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Theme</label>
+                <div class="flex">
+                    <label class="radio-item">
+                        <input type="radio" name="theme" value="light" checked>
+                        Light
+                    </label>
+                    <label class="radio-item">
+                        <input type="radio" name="theme" value="dark">
+                        Dark
+                    </label>
+                    <label class="radio-item">
+                        <input type="radio" name="theme" value="system">
+                        System
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Animation Style</label>
+                <select id="animation-select">
+                    <option value="standard">Standard</option>
+                    <option value="enhanced">Enhanced</option>
+                    <option value="minimal">Minimal</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- API Configuration -->
+        <div class="card">
+            <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; color: var(--dark);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="2"/path d="M6 2l3 6 5-3 3 6V2z"/></svg>
+                API Configuration
+            </h3>
+
+            <div class="form-group">
+                <label>API Base URL</label>
+                <input type="text" id="api-url" value="http://localhost:3000" placeholder="API endpoint base">
+            </div>
+
+            <div class="form-group">
+                <label>Timeout (seconds)</label>
+                <input type="number" id="timeout" value="30" min="5" max="120" placeholder="Request timeout">
+            </div>
+
+            <button class="btn btn-secondary btn-full" onclick="saveApiConfig()">Save Configuration</button>
+        </div>
+    </main>
+
+    <script>
+        // ============ URL Parameter Parsing (OAuth Callback) ============
+        document.addEventListener('DOMContentLoaded', function() {
+            // Parse OAuth callback parameters from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const success = urlParams.get('success');
+            const username = urlParams.get('username');
+            const followers = urlParams.get('followers');
+            const mediaCount = urlParams.get('mediaCount');
+            const error = urlParams.get('error');
+
+            // Clean up URL parameters after processing
+            window.history.replaceState({}, document.title, window.pathname);
+
+            // Handle successful connection
+            if (success === 'true' && username) {
+                storeConnectionState(username, followers || '0', mediaCount || '0');
+                showConnectedDetails(username, followers || '0', mediaCount || '0');
+                updateOAuthStatus(true, username);
+                animateSteps('complete');
+
+                // Show success notification
+                showNotification('Instagram account connected successfully!', 'success');
+            }
+            // Handle error
+            else if (error) {
+                showErrorAlert(error);
+                animateSteps('error');
+                showNotification('Instagram connection failed: ' + error, 'error');
+            }
+        });
+
+        // ============ Connection State Management ============
+        function storeConnectionState(username, followers, mediaCount) {
+            localStorage.setItem('igToken', 'connected');
+            localStorage.setItem('igUser', username);
+            localStorage.setItem('igFollowers', followers);
+            localStorage.setItem('igMediaCount', mediaCount);
+        }
+
+        function removeConnectionState() {
+            localStorage.removeItem('igToken');
+            localStorage.removeItem('igUser');
+            localStorage.removeItem('igFollowers');
+            localStorage.removeItem('igMediaCount');
+        }
+
+        // ============ UI Update Functions ============
+        function showConnectedDetails(username, followers, mediaCount) {
+            document.getElementById('connected-details').style.display = 'block';
+            document.getElementById('ig-username').value = username;
+            document.getElementById('ig-followers').value = followers;
+            document.getElementById('ig-media-count').value = mediaCount;
+        }
+
+        function hideError() {
+            document.getElementById('error-alert').style.display = 'none';
+        }
+
+        function showErrorAlert(message) {
+            document.getElementById('error-message').textContent = message;
+            document.getElementById('error-alert').style.display = 'flex';
+            setTimeout(hideError, 5000);
+        }
+
+        function updateOAuthStatus(connected, username) {
+            const dot = document.getElementById('dot-status');
+            const userInfo = document.getElementById('user-info');
+            const connectBtn = document.getElementById('connect-btn');
+            const connectedDetails = document.getElementById('connected-details');
+            const oauthStatus = document.getElementById('oauth-status');
+            const genSteps = document.getElementById('gen-steps');
+
+            if (connected) {
+                dot.className = 'status-dot connected';
+                dot.title = 'Connected';
+                userInfo.innerHTML = `Connected as <strong>${username}</strong>`;
+                connectBtn.style.display = 'none';
+                oauthStatus.style.display = 'block';
+                connectedDetails.style.display = 'block';
+                genSteps.innerHTML = `
+                    <div class="generator-step active">Connect</div>
+                    <div class="generator-step completed">Authorize</div>
+                    <div class="generator-step completed">Complete</div>
+                `;
+            } else {
+                dot.className = 'status-dot disconnected';
+                dot.title = 'Disconnected';
+                userInfo.textContent = 'Not connected';
+                connectBtn.style.display = 'block';
+                oauthStatus.style.display = 'none';
+                connectedDetails.style.display = 'none';
+                removeConnectionState();
+                genSteps.innerHTML = `
+                    <div class="generator-step active">Connect</div>
+                    <div class="generator-step pending">Authorize</div>
+                    <div class="generator-step pending">Complete</div>
+                `;
+            }
+        }
+
+        function animateSteps(state) {
+            const steps = document.getElementById('gen-steps').children;
+            Array.from(steps).forEach((step, i) => {
+                step.className = 'generator-step ' +
+                    (state === 'complete' ?
+                        (i <= 2 ? 'completed' : 'pending') :
+                        (i === 0 ? 'active' : (i <= 2 ? 'pending' : 'pending')));
+            });
+        }
+
+        function showNotification(message, type) {
+            // Create notification element
+            const notif = document.createElement('div');
+            notif.className = `alert alert-${type}`;
+            notif.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 1000;';
+            notif.innerHTML = `
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    ${type === 'success' ? '<path d="M13 2L3 14h10l-2.5 2"/>' :
+                     type === 'error' ? '<circle cx="12" cy="12" r="10"/>' :
+                     '<path d="M13 2L3 14h10l-2.5 2"/>'}
+                </svg>
+                <span>${message}</span>
+            `;
+            document.body.appendChild(notif);
+
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                notif.style.transition = 'opacity 0.3s ease';
+                notif.style.opacity = '0';
+                setTimeout(() => notif.remove(), 300);
+            }, 3000);
+        }
+
+        // ============ Connect Handler ============
+        function handleConnect() {
+            // Open Instagram OAuth in new window
+            window.open('/auth/instagram', '_blank', 'width=600,height=600');
+        }
+
+        // ========== ============ Disconnect Handler ============
+        function disconnectInstagram() {
+            if (confirm('Are you sure you want to disconnect your Instagram account?')) {
+                removeConnectionState();
+                updateOAuthStatus(false, '');
+                showNotification('Instagram account disconnected', 'success');
+            }
+        }
+
+        // ============ Language & Theme ============
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            if (theme === 'dark') {
+                html.setAttribute('data-theme', 'dark');
+            } else if (theme === 'light') {
+                html.removeAttribute('data-theme');
+            } else {
+                // System preference - respect user's meta preference
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+                if (prefersDark.matches) {
+                    html.setAttribute('data-theme', 'dark');
+                } else {
+                    html.removeAttribute('data-theme');
+                }
+            }
+        }
+
+        // Initialize theme on load
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            applyTheme(savedTheme);
+
+            // Save theme preference
+            document.querySelectorAll('input[name="theme"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    localStorage.setItem('theme', e.target.value);
+                    applyTheme(e.target.value);
+                });
+            });
+        });
+
+        // Language selector
+        document.addEventListener('DOMContentLoaded', () => {
+            const langSelect = document.getElementById('language-select');
+            const savedLang = localStorage.getItem('preferred-language') || 'en';
+            if (langSelect) {
+                langSelect.value = savedLang;
+            }
+        });
+    </script>
+</body>
+</html>

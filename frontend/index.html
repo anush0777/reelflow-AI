@@ -1,0 +1,122 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReelFlow AI | Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2><span>ReelFlow</span> AI</h2>
+        <ul>
+            <li class="active" data-page="home"><a href="/index.html">Home</a></li>
+            <li data-page="feed" aria-selected="false"><a href="/pages/feed.html">Feed</a></li>
+            <li data-page="trends" aria-selected="false"><a href="/pages/trends.html">Discover Trends</a></li>
+            <li data-page="generator" aria-selected="false"><a href="/pages/generator.html">Generator</a></li>
+            <li data-page="my-reels" aria-selected="false"><a href="/pages/my-reels.html">My Reels</a></li>
+            <li data-page="approval" aria-selected="false"><a href="/pages/approval.html">Approval Center</a></li>
+            <li data-page="settings" aria-selected="false"><a href="/pages/settings.html">Settings</a></li>
+        </ul>
+    </div>
+    <main class="content">
+        <section class="section-header">
+            <h1>Dashboard</h1>
+            <p>Welcome back! Here's the latest status of your reels.</p>
+        </section>
+
+        <!-- Stats Overview -->
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 32px;">
+            <div class="card stat-card">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">Total Reels</div>
+                <div id="stat-total" style="font-size: 2.5rem; font-weight: 700; color: var(--dark);">0</div>
+            </div>
+            <div class="card stat-card">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">Pending Approval</div>
+                <div id="stat-pending" style="font-size: 2.5rem; font-weight: 700; color: var(--warning);">0</div>
+            </div>
+            <div class="card stat-card">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">Published</div>
+                <div id="stat-published" style="font-size: 2.5rem; font-weight: 700; color: var(--success);">0</div>
+            </div>
+            <div class="card stat-card">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">Instagram Connected</div>
+                <div id="stat-ig" style="font-size: 2.5rem; font-weight: 700; color: var(--primary);">No</div>
+            </div>
+        </div>
+
+        <!-- Recent Reels -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2>Recent Reels</h2>
+            <a href="/pages/my-reels.html" style="color: var(--primary); font-weight: 500; text-decoration: none;">View All â†’</a>
+        </div>
+        <div id="reel-list" class="grid">
+            <div class="loading">Loading reels from database...</div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        // Load dashboard stats and recent reels
+        async function loadDashboard() {
+            try {
+                // Load from backend API (database)
+                const res = await fetch('http://localhost:3000/api/reels');
+                const dbReels = await res.json();
+
+                // Load from localStorage (generated reels)
+                const localReels = JSON.parse(localStorage.getItem('myReels') || '[]');
+                const approvals = JSON.parse(localStorage.getItem('approvalQueue') || '[]');
+                const published = JSON.parse(localStorage.getItem('publishedReels') || '[]');
+                const igUser = JSON.parse(localStorage.getItem('igUser') || '{}');
+
+                // Update stats
+                document.getElementById('stat-total').textContent = dbReels.length + localReels.length + approvals.length + published.length;
+                document.getElementById('stat-pending').textContent = approvals.length;
+                document.getElementById('stat-published').textContent = published.length;
+                document.getElementById('stat-ig').textContent = igUser.username ? 'Yes' : 'No';
+
+                // Combine and show recent 6 reels
+                const allReels = [
+                    ...dbReels.map(r => ({ ...r, source: 'database' })),
+                    ...localReels.map(r => ({ ...r, source: 'local' })),
+                    ...approvals.map(r => ({ ...r, source: 'approval' })),
+                    ...published.map(r => ({ ...r, source: 'published' }))
+                ].sort((a, b) => new Date(b.createdAt || b.created_at) - new Date(a.createdAt || a.created_at))
+                .slice(0, 6);
+
+                const container = document.getElementById('reel-list');
+                if (allReels.length === 0) {
+                    container.innerHTML = `
+                        <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 60px;">
+                            <h2 style="margin-bottom: 12px;">No Reels Yet</h2>
+                            <p style="color: var(--text-muted); margin-bottom: 24px;">Generate your first viral Reel or connect Instagram</p>
+                            <a href="/pages/generator.html" class="btn-primary">Generate Reel</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = allReels.map(r => `
+                    <div class="card reel-card">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                            <span class="status-badge ${r.status}">${r.status}</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">${r.source}</span>
+                        </div>
+                        <h3>${r.title}</h3>
+                        <div class="meta">
+                            <span>${r.niche || 'Database'}</span>
+                            <span>${new Date(r.createdAt || r.created_at).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error('Dashboard load error:', err);
+                document.getElementById('reel-list').innerHTML = '<p class="loading">Error loading dashboard. Check backend connection.</p>';
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>
